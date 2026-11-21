@@ -599,9 +599,13 @@ function renderBody(){
       const hasVal = cue[c.key] && String(cue[c.key]).trim()!=='';
       const shown = (isCueNo && !hasVal) ? String(idx+1) : (cue[c.key]||'');
       const td=colorColumn(el('td',{ 'data-key':c.key, 'data-cue':cue.id, 'data-label':c.label }, shown),c);
+      // Write to the live cue by id: a 'state' message during an edit replaces state.events,
+      // which would orphan the `cue` captured here and silently drop the typing.
+      const liveCue=()=>curShow()?.cues.find(x=>x.id===cue.id);
+      let dirty=false;
       td.addEventListener('focus',()=>cellFocus(cue.id,c.key));
-      td.addEventListener('input',ev=>{ cue[c.key]=ev.target.textContent; });
-      td.addEventListener('blur',()=>cellBlur(cue.id,c.key));
+      td.addEventListener('input',ev=>{ dirty=true; const lc=liveCue(); if(lc) lc[c.key]=ev.target.textContent; });
+      td.addEventListener('blur',()=>{ if(dirty){ dirty=false; const lc=liveCue(); if(lc) lc[c.key]=td.textContent; } cellBlur(cue.id,c.key); });
       tr.append(td);
     });
 
